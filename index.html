@@ -20,6 +20,8 @@ main{padding-block:16px 40px}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 input,textarea{font:inherit;color:inherit;border:1px solid var(--line);border-radius:10px;padding:7px 10px;background:var(--field)}
+input::-ms-reveal,input::-ms-clear{display:none}
+input::-webkit-credentials-auto-fill-button,input::-webkit-caps-lock-indicator{display:none !important;visibility:hidden;pointer-events:none}
 input[type=checkbox]{width:18px;height:18px;accent-color:var(--rose)}
 label.item{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line)}
 textarea{width:100%;min-height:310px;line-height:30px;resize:vertical;background:repeating-linear-gradient(var(--field) 0 29px,var(--line) 29px 30px);background-attachment:local;padding-block:0}
@@ -146,8 +148,139 @@ h2.title{font-size:46px}
 #lock{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
 #lock .page{width:min(100%,340px);display:flex;flex-direction:column;gap:10px;text-align:center;background:var(--solid)}
 body.hf .title,body.hf .title .num,body.hf .diary>h2{font-family:var(--hf),cursive !important}
-body.bf,body.bf button,body.bf .btn,body.bf input,body.bf textarea,body.bf #journal,body.bf #journal *{font-family:var(--bf),sans-serif !important}
+body.bf,body.bf button:not(.auth-font-list button):not(.auth-font-reset),body.bf .btn,body.bf input,body.bf textarea,body.bf #journal,body.bf #journal *{font-family:var(--bf),sans-serif !important}
 a{color:var(--berry)}
+#lock {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 14px 82px;
+  overflow-y: auto;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--bf, Quicksand), sans-serif;
+}
+#lock button:not(.auth-font-list button):not(.auth-font-reset), #lock input, #lock p {
+  font-family: var(--bf, Quicksand), sans-serif !important;
+}
+#lock .page {
+  width: min(100%, 440px);
+  max-height: calc(100dvh - 28px);
+  overflow-y: auto;
+  margin: auto;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: center;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  box-shadow: 0 8px 28px rgba(77, 31, 48, 0.08);
+}
+#lock h2 {
+  width: 100%;
+  margin: 0 0 8px;
+  color: var(--berry);
+  font-family: var(--hf, 'Corinthia'), cursive !important;
+  font-size: clamp(40px, 6vw, 54px);
+  font-weight: 700;
+  line-height: 1.08;
+  text-align: center;
+  overflow-wrap: normal;
+}
+#lock h2.title .num {
+  font-family: 'Playfair Display', serif;
+  font-size: .6em;
+  font-weight: 600;
+}
+#lock .auth-layout {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100vw - 28px);
+  margin: auto;
+}
+#lock .auth-controls {
+  position: relative;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex: 0 0 48px;
+}
+#lock .auth-controls > button {
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--blush);
+  color: var(--berry);
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 7px rgba(77,31,48,.08);
+  font: 700 20px/1 Quicksand, sans-serif;
+}
+#lock .auth-controls > button svg { width: 23px; height: 23px; display: block; }
+#lock .auth-panel {
+  position: fixed;
+  z-index: 50;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(440px, calc(100vw - 28px));
+  max-height: min(80vh, 620px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 12px 36px rgba(77,31,48,.22);
+}
+#lock .auth-panel[hidden] { display: none !important; }
+#lock .auth-panel h3 { margin: 0 0 10px; color: var(--berry); font: 700 17px/1.3 var(--bf, Quicksand),sans-serif; text-align: center; }
+#lock .auth-theme-group { margin: 10px 0 14px; }
+#lock .auth-theme-group strong { display:block; margin-bottom:8px; color:var(--ink); font:700 14px var(--bf,Quicksand),sans-serif; }
+#lock .auth-theme-dots { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; justify-items:center; }
+#lock .auth-theme-dots button.dot { width:38px; height:38px; min-width:38px; padding:0; border:2px solid var(--line); border-radius:50%; }
+#lock .auth-theme-dots button.dot[aria-pressed="true"] { outline:2px solid var(--berry); outline-offset:2px; }
+#lock .auth-font-tabs { display:flex; gap:7px; margin-bottom:10px; }
+#lock .auth-font-tabs button { width:auto; flex:1; padding:8px 9px; font-size:12px; }
+#lock .auth-font-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; overflow:visible; padding:5px 2px 8px; }
+#lock .auth-font-list button { width:100%; min-width:0; min-height:52px; padding:10px 8px; border-radius:14px; font-size:19px; line-height:1.2; white-space:normal; overflow-wrap:anywhere; display:flex; align-items:center; justify-content:center; text-align:center; border:1px solid var(--line); }
+#lock .auth-font-list button[aria-pressed="true"] { background:var(--berry); color:var(--on); outline:3px solid var(--blush); outline-offset:1px; }
+#lock .auth-font-reset { width:100%; min-height:46px; margin-top:10px; border:1px solid var(--line); background:var(--soft); color:var(--berry); font-size:15px; font-family:Quicksand,sans-serif !important; }
+#lock h2 { width:100%; min-width:0; margin:0 0 12px; display:flex; align-items:center; justify-content:center; gap:.16em; white-space:nowrap; color:var(--berry); font-family:var(--hf, 'Corinthia'),cursive !important; font-size:clamp(30px,5.1vw,48px); font-weight:700; line-height:1.16; text-align:center; letter-spacing:0; }
+#lock h2.title { font-size:clamp(30px,5vw,46px); }
+#lock h2.title .num { font-family:'Playfair Display',serif; font-size:.6em; font-weight:600; }
+#lock input:focus { outline:2px solid color-mix(in srgb,var(--berry) 55%,transparent); outline-offset:2px; border-color:var(--berry); box-shadow:0 0 0 3px color-mix(in srgb,var(--berry) 10%,transparent); }
+#lock .pass-wrap { position:relative; width:100%; display:flex; align-items:center; }
+#lock .pass-wrap input { width:100%; padding-right:52px; }
+#lock .pass-wrap .toggle-pass { position:absolute; right:5px; top:50%; transform:translateY(-50%); width:40px; height:38px; padding:0; display:grid; place-items:center; border:0; border-radius:50%; background:transparent; color:var(--berry); box-shadow:none; }
+#lock .pass-wrap .toggle-pass svg { width:21px; height:21px; }
+@media (max-width:760px) {
+  #lock { padding:14px; }
+  #lock .auth-layout { flex-direction:column; gap:10px; width:min(100%,440px); }
+  #lock .auth-controls { flex-direction:row; flex:0 0 auto; }
+  #lock .auth-controls > button { width:44px; height:44px; min-width:44px; }
+  #lock h2 { font-size:clamp(30px,8vw,44px); }
+  #lock .auth-font-list button { font-size:18px; min-height:50px; }
+  #lock h2 { font-size:clamp(28px,7.5vw,40px); }
+  #lock h2.title { font-size:clamp(27px,7vw,38px); }
+}
 </style>
 </head>
 <body>
@@ -161,7 +294,6 @@ a{color:var(--berry)}
 <script>
 const START='2027-01-01', END='2027-12-31';
 const BINGO=['Try something new','Read 5 books','Save more money','Start a new hobby','Take more photos','Practise self-care','Learn a new skill','Stay organised','Be more active','Try a new recipe','Wake up earlier','Spend less','🌸 Free','Create something','Be more confident','Travel somewhere new','Keep a journal','Build good habits','Take a digital detox','Meet new people','Finish a project','Exercise regularly','Celebrate small wins','Make more memories','Reach a personal goal'];
-// 15-day data science assignment: day number = date in January
 const STUDY=[
  ['Days 1–2','Olist Brazilian e-commerce: joins, sales, delivery delays, reviews',[1,2]],
  ['Day 3','Blinkit grocery: sales by item and outlet',[3]],
@@ -179,47 +311,64 @@ const STUDY=[
 ];
 const CHECKS=['Read the data card','Cleaned and checked data','Findings','Wrote 1 limitation','Noted a future ML idea'];
 
+const PREF_KEY='bloom_prefs_v1';
+const SESSION_KEY='bloom_active_user';
+
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const date=s=>new Date(s+'T12:00');
 const clamp=s=>s<START?START:s>END?END:s;
 
-let db, data={}, view='Today', day=clamp(iso(new Date())), month=date(day).getMonth();
+let db, data={}, activeUserKey=null, view='Today', day=clamp(iso(new Date())), month=date(day).getMonth();
+
+function readPrefs(){
+  try{return JSON.parse(localStorage.getItem(PREF_KEY)||'{}')||{}}catch{return {}}
+}
+function writePrefs(patch){
+  try{
+    const cur=readPrefs();
+    const next={...cur,...patch};
+    if(next.fonts===null)delete next.fonts;
+    if(next.theme===null)delete next.theme;
+    if(next.myfont===null)delete next.myfont;
+    localStorage.setItem(PREF_KEY,JSON.stringify(next));
+  }catch(e){console.error('Could not persist prefs',e)}
+}
+function hydratePrefs(){
+  const prefs=readPrefs();
+  if(!data.theme && prefs.theme)data.theme=prefs.theme;
+  if(!data.fonts && prefs.fonts)data.fonts=prefs.fonts;
+  if(!data.myfont && prefs.myfont)data.myfont=prefs.myfont;
+}
 
 /* Storage: IndexedDB, so photos fit */
 function openDB(name){
   return new Promise((ok,no)=>{
     const r=indexedDB.open(name,1);
-
-    r.onupgradeneeded=()=>{
-      r.result.createObjectStore('s');
-    };
-
+    r.onupgradeneeded=()=>r.result.createObjectStore('s');
     r.onsuccess=()=>{
+      if(db && db!==r.result){try{db.close()}catch{}}
       db=r.result;
       data={};
-
       const c=db.transaction('s').objectStore('s').openCursor();
-
       c.onsuccess=()=>{
         const x=c.result;
-        if(x){
-          data[x.key]=x.value;
-          x.continue();
-        }else{
-          ok();
-        }
+        if(x){data[x.key]=x.value;x.continue()}
+        else{hydratePrefs();ok()}
       };
-
       c.onerror=no;
     };
-
     r.onerror=no;
   });
 }
 function save(k){
-  const t=db.transaction('s','readwrite');t.objectStore('s').put(data[k],k);
+  if(k==='theme')writePrefs({theme:data.theme||null});
+  if(k==='fonts')writePrefs({fonts:data.fonts||null});
+  if(k==='myfont')writePrefs({myfont:data.myfont||null});
+  if(!db)return;
+  const t=db.transaction('s','readwrite');
+  t.objectStore('s').put(data[k],k);
   t.onerror=t.onabort=()=>alert('Could not save. Your storage may be full.');
 }
 const rec=(d=day)=>data[d]||(data[d]={h:{},p:[],j:'',mood:''});
@@ -229,7 +378,7 @@ let editing=null, editGoals=false;
 const plans=()=>{
   if(!data.plans){data.plans=STUDY.map(([t,text,ns],i)=>{
     const done={};CHECKS.forEach((c,j)=>{if(ns.some(n=>data[`2027-01-${String(n).padStart(2,'0')}`]?.h[`study${n}-${j}`]))done[c]=true});
-    const d=n=>`2027-01-${String(n).padStart(2,'0')}`;
+    const d=n=>`2027-11-${String(n).padStart(2,'0')}`.replace('11-','01-');
     return {id:'s'+i,title:text,start:d(ns[0]),end:d(ns[ns.length-1]),steps:[...CHECKS],done}})}
   data.plans.forEach(p=>{const old='3 findings with numbers';
     p.steps=p.steps.map(c=>c===old?'Findings':c);
@@ -394,7 +543,7 @@ document.addEventListener('change',async e=>{
   else if(t.id==='restore'){
     try{const o=JSON.parse(await t.files[0].text());
       if(!confirm('Replace matching days with the backup?'))return;
-      for(const k in o){if(k==='lock')continue;data[k]=o[k];save(k)}theme();render()}
+      for(const k in o){if(k==='lock')continue;data[k]=o[k];save(k)}theme();applyFonts();render()}
     catch{alert('That is not a valid backup file.')}}
 });
 
@@ -430,7 +579,7 @@ function setBlock(tag){
 function format(c){
   const e=$('#journal'),sel=getSelection();
   if(!e.contains(sel.anchorNode)){e.focus();sel.selectAllChildren(e);sel.collapseToEnd()}
-  const node=sel.anchorNode, block=document.queryCommandValue('formatBlock').toLowerCase();
+  const node=sel.anchorNode;
   const line=(node.nodeType===1?node:node.parentElement).closest('div,p'), tick=line&&line!==e&&e.contains(line)?line.querySelector(':scope>input'):null;
   if(c==='check'&&tick){tick.remove();if(!line.textContent.trim())line.innerHTML='<br>'}
   else if(c==='table'){
@@ -445,8 +594,6 @@ function format(c){
   else document.execCommand(c);
   saveEditor();marks();}
 
-// name, background, panel, button, heading, line, text, dark accent
-// light: name, background, panel, button, heading, line, text
 const COLOURS=[['Pink','#fde7ee','#fff8fa','#f9c9d8','#8f2448','#efb6c8','#4d1f30'],
 ['Red','#fff6f5','#ffffff','#ffd6d2','#c80000','#ffbab4','#3b0a08'],
 ['Peach','#fcebe0','#fffaf7','#fad3bd','#8a4a23','#efbfa0','#4b2c1a'],
@@ -458,8 +605,6 @@ const COLOURS=[['Pink','#fde7ee','#fff8fa','#f9c9d8','#8f2448','#efb6c8','#4d1f3
 ['Sky blue','#defdff','#f5feff','#c6fcff','#08707c','#a6eef2','#063a40'],
 ['Ivory','#f7f3ea','#fffdf8','#ebe3d2','#3a342b','#d9cfba','#2b2720'],
 ['Parrot green','#f4ffe6','#fcfff7','#d2f79a','#3d7300','#c3ea8a','#1f3600']];
-// dark, same order: name, background, panel, button, accent, heading
-// dark: name, button, selected, heading
 const DARK=[['Dusty rose','#3b1b25','#ad526b','#ffb6c6'],
 ['Oxblood','#230a0c','#5e1519','#c94a50'],
 ['Cinnamon','#271509','#7c4317','#d99152'],
@@ -474,7 +619,9 @@ const DARK=[['Dusty rose','#3b1b25','#ad526b','#ffb6c6'],
 ['Black','#242424','#555555','#f2f2f2']];
 const ORDER=[0,1,2,3,10,4,8,5,6,7,9], DORDER=[0,1,2,3,4,6,7,8,9,10,11];
 function theme(){
-  const t=data.theme||{i:0,dark:false}, [,bg,paper,blush,berry,line,ink]=COLOURS[t.i]||COLOURS[0], [,btn,acc,head]=DARK[t.i]||DARK[0];
+  const t=data.theme||readPrefs().theme||{i:0,dark:false};
+  const [,bg,paper,blush,berry,line,ink]=COLOURS[t.i]||COLOURS[0];
+  const [,btn,acc,head]=DARK[t.i]||DARK[0];
   const v=t.dark?{bg:'#000000',paper:'#000000',solid:'#0c0c0c',blush:btn,berry:head,rose:acc,line:`color-mix(in srgb,${acc} 55%,#000)`,ink:'#f2f2f4',field:'#000000',soft:btn,on:'#ffffff'}
     :{bg,paper,solid:paper,blush,berry,rose:berry,line,ink,field:'#ffffff',soft:bg,on:'#ffffff'};
   const root=document.documentElement;
@@ -568,12 +715,20 @@ function googleFont(name){return loadedFonts[name]||(loadedFonts[name]=new Promi
   l.onload=ok;l.onerror=()=>{delete loadedFonts[name];l.remove();no()};document.head.append(l)}))}
 const fileFont=url=>new FontFace('MyFont',`url(${url})`).load().then(f=>document.fonts.add(f));
 function applyFonts(){
-  const f=data.fonts||{};
-  for(const [k,cls,v] of [['head','hf','--hf'],['body','bf','--bf']]){
-    const n=f[k];document.body.classList.toggle(cls,!!n);if(!n)continue;
-    document.documentElement.style.setProperty(v,`'${n}'`);
-    if(n==='MyFont'){if(data.myfont)fileFont(data.myfont)}else if(!SYSTEM.includes(n))googleFont(n).catch(()=>{})}}
-function useFont(n){data.fonts={...data.fonts,[target]:n};save('fonts');applyFonts();render()}
+  const prefs=readPrefs();
+  const f=data.fonts||prefs.fonts||{};
+  const myfont=data.myfont||prefs.myfont;
+  for(const [k,cls,v,original] of [['head','hf','--hf','Corinthia'],['body','bf','--bf','Quicksand']]){
+    const n=f[k];
+    document.body.classList.toggle(cls,!!n);
+    document.documentElement.style.setProperty(v,`'${n||original}'`);
+    if(n){
+      if(n==='MyFont'){if(myfont)fileFont(myfont)}
+      else if(!SYSTEM.includes(n))googleFont(n).catch(()=>{});
+    }
+  }
+}
+function useFont(n){data.fonts={...(data.fonts||readPrefs().fonts||{}),[target]:n};save('fonts');applyFonts();render()}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const x=b.dataset;
   if(x.view==='Fonts')GOOGLE.forEach(n=>googleFont(n).catch(()=>{}));
   if(x.target){target=x.target;render()}
@@ -581,45 +736,27 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   else if('addfont' in x){const n=$('#fname').value.trim();if(!/^[A-Za-z0-9 ]+$/.test(n))return alert('Type the font name using letters and numbers.');
     googleFont(n).then(()=>useFont(n)).catch(()=>alert('Font not found. Check the spelling and capital letters.'))}
   else if('resetfont' in x){delete data.fonts;save('fonts');applyFonts();render()}
-  else if('locknow' in x)location.reload();
-  else if('newpass' in x){if(confirm('Set a new password now?'))showLock(true)}});
+  else if('locknow' in x){
+    try{sessionStorage.removeItem(SESSION_KEY)}catch{}
+    showAuth('login');
+  }
+  else if('newpass' in x){if(confirm('Set a new password now?'))showAuth('recover')}});
 document.addEventListener('change',e=>{if(e.target.id!=='ffile'||!e.target.files[0])return;
   const r=new FileReader();r.onload=()=>fileFont(r.result).then(()=>{data.myfont=r.result;save('myfont');useFont('MyFont')}).catch(()=>alert('That file could not be read as a font.'));
   r.readAsDataURL(e.target.files[0])});
 
-/* Password lock: a screen lock for this browser */
-/* Bloom 2027: Local account system */
-
-const hex=b=>[...new Uint8Array(b)]
-  .map(x=>x.toString(16).padStart(2,'0')).join('');
+/* Password lock & local account system */
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
 
 async function hash(pass,salt){
-  const key=await crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(pass),
-    'PBKDF2',
-    false,
-    ['deriveBits']
-  );
-
-  return hex(await crypto.subtle.deriveBits({
-    name:'PBKDF2',
-    hash:'SHA-256',
-    salt:new TextEncoder().encode(salt),
-    iterations:150000
-  },key,256));
+  const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveBits']);
+  return hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode(salt),iterations:150000},key,256));
 }
 
 function openAccounts(){
   return new Promise((ok,no)=>{
     const r=indexedDB.open('bloomAccounts',1);
-
-    r.onupgradeneeded=()=>{
-      r.result.createObjectStore('users',{
-        keyPath:'usernameKey'
-      });
-    };
-
+    r.onupgradeneeded=()=>r.result.createObjectStore('users',{keyPath:'usernameKey'});
     r.onsuccess=()=>ok(r.result);
     r.onerror=no;
   });
@@ -627,11 +764,9 @@ function openAccounts(){
 
 async function getAccount(username){
   const db2=await openAccounts();
-
   return new Promise((ok,no)=>{
     const tx=db2.transaction('users','readonly');
     const r=tx.objectStore('users').get(username.toLowerCase());
-
     r.onsuccess=()=>ok(r.result);
     r.onerror=no;
     tx.oncomplete=()=>db2.close();
@@ -640,52 +775,43 @@ async function getAccount(username){
 
 async function saveAccount(account){
   const db2=await openAccounts();
-
   return new Promise((ok,no)=>{
     const tx=db2.transaction('users','readwrite');
-
     tx.objectStore('users').put(account);
-
-    tx.oncomplete=()=>{
-      db2.close();
-      ok();
-    };
-
-    tx.onerror=()=>{
-      db2.close();
-      no(tx.error);
-    };
+    tx.oncomplete=()=>{db2.close();ok()};
+    tx.onerror=()=>{db2.close();no(tx.error)};
   });
 }
 
-async function enterAccount(account){
-  await openDB('journal2027_'+account.usernameKey);
+const EYE_OPEN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.7"/></svg>';
+const EYE_CLOSED='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 3 18 18"/><path d="M10.6 6.2A10.8 10.8 0 0 1 12 6c6.1 0 9.5 6 9.5 6a16 16 0 0 1-3 3.5M6.2 6.2C3.8 7.8 2.5 12 2.5 12s3.4 6 9.5 6c1.2 0 2.3-.2 3.3-.7"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+const passField=(id,placeholder)=>`<div class="pass-wrap"><input id="${id}" type="password" placeholder="${placeholder}" autocomplete="off"><button type="button" class="toggle-pass" data-for="${id}" aria-label="Show password" title="Show password">${EYE_OPEN}</button></div>`;
 
+async function enterAccount(account){
+  activeUserKey=account.usernameKey;
+  try{sessionStorage.setItem(SESSION_KEY,activeUserKey)}catch{}
+  await openDB('journal2027_'+activeUserKey);
   theme();
   applyFonts();
-
   $('#app').textContent='';
   $('#lock')?.remove();
-
   render();
 }
 
 function showAuth(mode='welcome'){
   $('#lock')?.remove();
-
   const d=document.createElement('div');
   d.id='lock';
 
   function welcome(){
     d.innerHTML=`
       <div class="page">
-        <h2>🌷 Bloom in 2027 🌷</h2>
+        <h2 class="title">🌷 My <span class="num">2027</span> Journal 🌷</h2>
         <p>Welcome to your personal journal.</p>
         <button id="loginPage">Log in</button>
         <button id="signupPage">Sign up</button>
       </div>
     `;
-
     d.querySelector('#loginPage').onclick=()=>showAuth('login');
     d.querySelector('#signupPage').onclick=()=>showAuth('signup');
   }
@@ -693,101 +819,46 @@ function showAuth(mode='welcome'){
   function login(){
     d.innerHTML=`
       <div class="page">
-        <h2>Welcome back 🌷</h2>
-
-        <input id="username"
-          placeholder="Username"
-          autocomplete="username">
-
-        <input id="password"
-          type="password"
-          placeholder="Password"
-          autocomplete="current-password">
-
+        <h2 class="title">Welcome back 🌷</h2>
+        <input id="username" placeholder="Username" autocomplete="username">
+        ${passField('password','Password')}
         <button id="login">Log in</button>
-
         <p id="msg" role="alert"></p>
-
         <button id="forgot">Forgot password?</button>
         <button id="back">Back</button>
       </div>
     `;
-
     d.querySelector('#back').onclick=()=>showAuth();
-
     d.querySelector('#login').onclick=async()=>{
       const username=d.querySelector('#username').value.trim();
       const password=d.querySelector('#password').value;
       const msg=d.querySelector('#msg');
-
-      if(!username||!password){
-        msg.textContent='Enter your username and password.';
-        return;
-      }
-
+      if(!username||!password){msg.textContent='Enter your username and password.';return}
       try{
         const account=await getAccount(username);
-
-        if(!account){
-          msg.textContent='Account not found.';
-          return;
-        }
-
-        const result=await hash(password,account.salt);
-
-        if(result!==account.hash){
-          msg.textContent='Incorrect password.';
-          return;
-        }
-
+        if(!account){msg.textContent='Account not found.';return}
+        if(await hash(password,account.salt)!==account.hash){msg.textContent='Incorrect password.';return}
         await enterAccount(account);
-
-      }catch(error){
-        msg.textContent='Something went wrong. Try again.';
-        console.error(error);
-      }
+      }catch(error){msg.textContent='Something went wrong. Try again.';console.error(error)}
     };
-
     d.querySelector('#forgot').onclick=()=>showAuth('recover');
   }
 
   function signup(){
     d.innerHTML=`
       <div class="page">
-        <h2>Create your account 🌷</h2>
-
-        <input id="newUsername"
-          placeholder="Choose a username"
-          autocomplete="username">
-
-        <input id="email"
-          type="email"
-          placeholder="Email (optional)"
-          autocomplete="email">
-
-        <input id="newPassword"
-          type="password"
-          placeholder="Create password"
-          autocomplete="new-password">
-
-        <input id="confirmPassword"
-          type="password"
-          placeholder="Confirm password"
-          autocomplete="new-password">
-
-        <input id="hint"
-          placeholder="Password hint">
-
+        <h2 class="title">Create your account 🌷</h2>
+        <input id="newUsername" placeholder="Choose a username" autocomplete="username">
+        <input id="email" type="email" placeholder="Email (optional)" autocomplete="email">
+        ${passField('newPassword','Create password')}
+        ${passField('confirmPassword','Confirm password')}
+        <input id="hint" placeholder="Password hint">
         <button id="create">Create account</button>
-
         <p id="msg" role="alert"></p>
-
         <button id="back">Back</button>
       </div>
     `;
-
     d.querySelector('#back').onclick=()=>showAuth();
-
     d.querySelector('#create').onclick=async()=>{
       const username=d.querySelector('#newUsername').value.trim();
       const email=d.querySelector('#email').value.trim();
@@ -795,149 +866,192 @@ function showAuth(mode='welcome'){
       const confirmPassword=d.querySelector('#confirmPassword').value;
       const hint=d.querySelector('#hint').value.trim();
       const msg=d.querySelector('#msg');
-
-      if(!username||!password||!confirmPassword){
-        msg.textContent='Fill in all required fields.';
-        return;
-      }
-
-      if(!/^[A-Za-z0-9_]+$/.test(username)){
-        msg.textContent='Username can contain letters, numbers and _.';
-        return;
-      }
-
-      if(password.length<8){
-        msg.textContent='Use at least 8 characters for your password.';
-        return;
-      }
-
-      if(password!==confirmPassword){
-        msg.textContent='Passwords do not match.';
-        return;
-      }
-
-      if(!hint){
-        msg.textContent='Enter a password hint.';
-        return;
-      }
-
+      if(!username||!password||!confirmPassword){msg.textContent='Fill in all required fields.';return}
+      if(!/^[A-Za-z0-9_]+$/.test(username)){msg.textContent='Username can contain letters, numbers and _.';return}
+      if(password.length<8){msg.textContent='Use at least 8 characters for your password.';return}
+      if(password!==confirmPassword){msg.textContent='Passwords do not match.';return}
+      if(!hint){msg.textContent='Enter a password hint.';return}
       try{
         const usernameKey=username.toLowerCase();
-
-        if(await getAccount(usernameKey)){
-          msg.textContent='This username is already taken.';
-          return;
-        }
-
+        if(await getAccount(usernameKey)){msg.textContent='This username is already taken.';return}
         const salt=hex(crypto.getRandomValues(new Uint8Array(16)));
-
-        const account={
-          username,
-          usernameKey,
-          email,
-          salt,
-          hash:await hash(password,salt),
-          hint
-        };
-
+        const account={username,usernameKey,email,salt,hash:await hash(password,salt),hint};
         await saveAccount(account);
         await enterAccount(account);
-
-      }catch(error){
-        msg.textContent='Could not create your account.';
-        console.error(error);
-      }
+      }catch(error){msg.textContent='Could not create your account.';console.error(error)}
     };
   }
 
   function recover(){
     d.innerHTML=`
       <div class="page">
-        <h2>Reset password</h2>
-
-        <input id="recoverUsername"
-          placeholder="Enter your username">
-
+        <h2 class="title">Reset password</h2>
+        <input id="recoverUsername" placeholder="Enter your username">
         <button id="showHint">Show password hint</button>
-
         <p id="hintText"></p>
-
-        <input id="resetPassword"
-          type="password"
-          placeholder="New password">
-
-        <input id="resetConfirm"
-          type="password"
-          placeholder="Confirm new password">
-
+        ${passField('resetPassword','New password')}
+        ${passField('resetConfirm','Confirm new password')}
         <button id="reset">Reset password</button>
-
         <p id="msg" role="alert"></p>
-
         <button id="back">Back to login</button>
       </div>
     `;
-
     let account=null;
-
     d.querySelector('#back').onclick=()=>showAuth('login');
-
     d.querySelector('#showHint').onclick=async()=>{
       const username=d.querySelector('#recoverUsername').value.trim();
       const msg=d.querySelector('#msg');
-
       account=await getAccount(username);
-
-      if(!account){
-        msg.textContent='Account not found.';
-        return;
-      }
-
-      d.querySelector('#hintText').textContent=
-        'Your hint: '+account.hint;
+      if(!account){msg.textContent='Account not found.';return}
+      d.querySelector('#hintText').textContent='Your hint: '+account.hint;
     };
-
     d.querySelector('#reset').onclick=async()=>{
       const password=d.querySelector('#resetPassword').value;
       const confirmPassword=d.querySelector('#resetConfirm').value;
       const msg=d.querySelector('#msg');
-
-      if(!account){
-        msg.textContent='Find your password hint first.';
-        return;
-      }
-
-      if(password.length<8){
-        msg.textContent='Use at least 8 characters.';
-        return;
-      }
-
-      if(password!==confirmPassword){
-        msg.textContent='Passwords do not match.';
-        return;
-      }
-
+      if(!account){msg.textContent='Find your password hint first.';return}
+      if(password.length<8){msg.textContent='Use at least 8 characters.';return}
+      if(password!==confirmPassword){msg.textContent='Passwords do not match.';return}
       const salt=hex(crypto.getRandomValues(new Uint8Array(16)));
-
-      account.salt=salt;
-      account.hash=await hash(password,salt);
-
+      account.salt=salt;account.hash=await hash(password,salt);
       await saveAccount(account);
-
-      alert('Password updated successfully.');
-      showAuth('login');
+      msg.style.color='var(--berry)';msg.style.fontWeight='700';
+      msg.textContent='✓ Password updated successfully! Redirecting to login…';
+      d.querySelector('#reset').disabled=true;
+      setTimeout(()=>showAuth('login'),1800);
     };
   }
 
   document.body.append(d);
-
   if(mode==='welcome')welcome();
   else if(mode==='login')login();
   else if(mode==='signup')signup();
   else if(mode==='recover')recover();
+
+  const currentTheme=data.theme||readPrefs().theme||{i:0,dark:false};
+  const controls=document.createElement('div');
+  controls.className='auth-controls';
+  controls.innerHTML=`
+    <button type="button" id="authThemeToggle" aria-label="Choose colour theme" title="Choose colour theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.2a2 2 0 0 0 1.4-3.4 1.7 1.7 0 0 1 1.2-2.9H18a3 3 0 0 0 3-3C21 6.9 17 3 12 3Z"/><circle cx="7.5" cy="10" r="1"/><circle cx="11" cy="6.8" r="1"/><circle cx="16" cy="8" r="1"/><circle cx="7.8" cy="14.2" r="1"/></svg></button>
+    <button type="button" id="authFontToggle" aria-label="Choose fonts" title="Choose fonts">Aa</button>
+  `;
+  const themePanel=document.createElement('section');
+  themePanel.className='auth-panel';
+  themePanel.id='authThemePanel';
+  themePanel.hidden=true;
+  const lightDots=ORDER.filter(i=>i>=0).map(i=>{
+    const c=COLOURS[i];
+    return `<button type="button" class="dot" data-auth-theme-i="${i}" data-auth-dark="false" aria-label="${c[0]} light theme" title="${c[0]}" aria-pressed="${currentTheme.i===i&&!currentTheme.dark}" style="background:${c[3]}"></button>`;
+  }).join('');
+  const darkDots=DORDER.map(i=>{
+    const c=DARK[i];
+    return `<button type="button" class="dot" data-auth-theme-i="${i}" data-auth-dark="true" aria-label="${c[0]} dark theme" title="${c[0]} dark" aria-pressed="${currentTheme.i===i&&currentTheme.dark}" style="background:${c[2]}"></button>`;
+  }).join('');
+  themePanel.innerHTML=`
+    <h3>Choose a colour theme</h3>
+    <div class="auth-theme-group"><strong>Light</strong><div class="auth-theme-dots">${lightDots}</div></div>
+    <div class="auth-theme-group"><strong>Dark</strong><div class="auth-theme-dots">${darkDots}</div></div>
+  `;
+
+  const fontPanel=document.createElement('section');
+  fontPanel.className='auth-panel';
+  fontPanel.id='authFontPanel';
+  fontPanel.hidden=true;
+  const fontNames=[...SYSTEM,...GOOGLE];
+  function refreshAuthFonts(){
+    fontNames.filter(n=>!SYSTEM.includes(n)).forEach(n=>googleFont(n).catch(()=>{}));
+    const curFonts=data.fonts||readPrefs().fonts||{};
+    fontPanel.innerHTML=`
+      <h3>Choose your fonts</h3>
+      <div class="auth-font-tabs">
+        <button type="button" data-auth-target="head" aria-pressed="${target==='head'}">Headings</button>
+        <button type="button" data-auth-target="body" aria-pressed="${target==='body'}">Writing and buttons</button>
+      </div>
+      <div class="auth-font-list">
+        ${fontNames.map(n=>`<button type="button" data-auth-font="${n}" aria-pressed="${curFonts[target]===n}" style="font-family:'${n}',${['Georgia','Times New Roman','Lora','Playfair Display','Cinzel','Italiana'].includes(n)?'serif':(['Courier New'].includes(n)?'monospace':'sans-serif')} !important">${n}</button>`).join('')}
+      </div>
+      <button type="button" class="auth-font-reset" data-auth-reset-font>Back to original</button>
+    `;
+  }
+  refreshAuthFonts();
+  const authCard=d.querySelector('.page');
+  if(authCard){
+    const layout=document.createElement('div');
+    layout.className='auth-layout';
+    authCard.replaceWith(layout);
+    layout.append(authCard,controls,themePanel,fontPanel);
+  }
+
+  d.addEventListener('click',e=>{
+    const eye=e.target.closest('.toggle-pass');
+    if(!eye)return;
+    const field=d.querySelector('#'+eye.dataset.for);
+    if(!field)return;
+    const showing=field.type==='password';
+    field.type=showing?'text':'password';
+    eye.innerHTML=showing?EYE_CLOSED:EYE_OPEN;
+    eye.setAttribute('aria-label',showing?'Hide password':'Show password');
+    eye.title=showing?'Hide password':'Show password';
+  });
+
+  controls.querySelector('#authThemeToggle').onclick=()=>{
+    const opening=themePanel.hidden;
+    themePanel.hidden=!opening;
+    fontPanel.hidden=true;
+  };
+  controls.querySelector('#authFontToggle').onclick=()=>{
+    const opening=fontPanel.hidden;
+    fontPanel.hidden=!opening;
+    themePanel.hidden=true;
+  };
+  d.addEventListener('click',e=>{
+    if(!e.target.closest('.auth-panel')&&!e.target.closest('.auth-controls')){
+      themePanel.hidden=true;
+      fontPanel.hidden=true;
+    }
+  });
+  themePanel.addEventListener('click',e=>{
+    const b=e.target.closest('[data-auth-theme-i]');
+    if(!b)return;
+    data.theme={i:Number(b.dataset.authThemeI),dark:b.dataset.authDark==='true'};
+    save('theme');
+    theme();
+    themePanel.querySelectorAll('[data-auth-theme-i]').forEach(dot=>{
+      dot.setAttribute('aria-pressed',String(Number(dot.dataset.authThemeI)===data.theme.i&&(dot.dataset.authDark==='true')===data.theme.dark));
+    });
+  });
+  fontPanel.addEventListener('click',e=>{
+    const tab=e.target.closest('[data-auth-target]');
+    if(tab){target=tab.dataset.authTarget;refreshAuthFonts();return}
+    const reset=e.target.closest('[data-auth-reset-font]');
+    if(reset){
+      const fonts={...(data.fonts||readPrefs().fonts||{})};
+      delete fonts[target];
+      if(Object.keys(fonts).length)data.fonts=fonts;else delete data.fonts;
+      save('fonts');applyFonts();refreshAuthFonts();return;
+    }
+    const choice=e.target.closest('[data-auth-font]');
+    if(!choice)return;
+    const name=choice.dataset.authFont;
+    data.fonts={...(data.fonts||readPrefs().fonts||{}),[target]:name};
+    save('fonts');applyFonts();refreshAuthFonts();
+  });
 }
 
-showAuth();
+(async function boot(){
+  hydratePrefs();
+  theme();
+  applyFonts();
+  let savedUser=null;
+  try{savedUser=sessionStorage.getItem(SESSION_KEY)}catch{}
+  if(savedUser){
+    try{
+      const account=await getAccount(savedUser);
+      if(account){await enterAccount(account);return}
+    }catch(e){console.error('Session restore failed',e)}
+  }
+  showAuth();
+})();
 </script>
 
 <!-- Offline support -->
@@ -950,6 +1064,5 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-
 </body>
 </html>
