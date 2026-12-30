@@ -188,14 +188,36 @@ const clamp=s=>s<START?START:s>END?END:s;
 let db, data={}, view='Today', day=clamp(iso(new Date())), month=date(day).getMonth();
 
 /* Storage: IndexedDB, so photos fit */
-function openDB(){return new Promise((ok,no)=>{
-  const r=indexedDB.open('journal2027',1);
-  r.onupgradeneeded=()=>r.result.createObjectStore('s');
-  r.onsuccess=()=>{db=r.result;
-    const c=db.transaction('s').objectStore('s').openCursor();
-    c.onsuccess=()=>{const x=c.result;if(x){data[x.key]=x.value;x.continue()}else ok()};
-    c.onerror=no};
-  r.onerror=no});}
+function openDB(name){
+  return new Promise((ok,no)=>{
+    const r=indexedDB.open(name,1);
+
+    r.onupgradeneeded=()=>{
+      r.result.createObjectStore('s');
+    };
+
+    r.onsuccess=()=>{
+      db=r.result;
+      data={};
+
+      const c=db.transaction('s').objectStore('s').openCursor();
+
+      c.onsuccess=()=>{
+        const x=c.result;
+        if(x){
+          data[x.key]=x.value;
+          x.continue();
+        }else{
+          ok();
+        }
+      };
+
+      c.onerror=no;
+    };
+
+    r.onerror=no;
+  });
+}
 function save(k){
   const t=db.transaction('s','readwrite');t.objectStore('s').put(data[k],k);
   t.onerror=t.onabort=()=>alert('Could not save. Your storage may be full.');
@@ -566,29 +588,368 @@ document.addEventListener('change',e=>{if(e.target.id!=='ffile'||!e.target.files
   r.readAsDataURL(e.target.files[0])});
 
 /* Password lock: a screen lock for this browser */
-const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
-async function hash(pass,salt){
-  const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveBits']);
-  return hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode(salt),iterations:150000},key,256))}
-function showLock(fresh){
-  const make=fresh||!data.lock, d=document.createElement('div');d.id='lock';
-  d.innerHTML=`<div class="page"><h2>${make?'Create a password':'Welcome back'}</h2>
-  <input type="password" id="p1" placeholder="Password" aria-label="Password" autocomplete="${make?'new-password':'current-password'}">
-  ${make?'<input type="password" id="p2" placeholder="Type it again" aria-label="Type password again" autocomplete="new-password">':''}
-  <button id="go">${make?'Save password':'Log in'}</button><p id="msg" role="alert"></p>${make?'':'<button id="forgot">Forgot password</button>'}</div>`;
-  document.body.append(d);
-  const q=i=>d.querySelector(i);
-  const go=async()=>{const p=q('#p1').value;
-    if(make){if(p.length<4)return q('#msg').textContent='Use at least 4 characters.';
-      if(p!==q('#p2').value)return q('#msg').textContent='The two passwords do not match.';
-      const salt=hex(crypto.getRandomValues(new Uint8Array(16)));data.lock={salt,hash:await hash(p,salt)};save('lock')}
-    else if(await hash(p,data.lock.salt)!==data.lock.hash)return q('#msg').textContent='Wrong password. Try again.';
-    d.remove();render()};
-  q('#go').onclick=go;d.onkeydown=e=>{if(e.key==='Enter')go()};
-  if(!make)q('#forgot').onclick=()=>{if(confirm('This ERASES your whole diary on this device so you can start again. Continue?')&&confirm('Are you sure? This cannot be undone.')){db.close();indexedDB.deleteDatabase('journal2027').onsuccess=()=>location.reload()}};
-  q('#p1').focus()}
+/* Bloom 2027: Local account system */
 
-openDB().then(()=>{theme();applyFonts();$('#app').textContent='';showLock()}).catch(()=>$('#app').textContent='Storage is blocked. Open this file in Chrome or Edge, not in private mode.');
+const hex=b=>[...new Uint8Array(b)]
+  .map(x=>x.toString(16).padStart(2,'0')).join('');
+
+async function hash(pass,salt){
+  const key=await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(pass),
+    'PBKDF2',
+    false,
+    ['deriveBits']
+  );
+
+  return hex(await crypto.subtle.deriveBits({
+    name:'PBKDF2',
+    hash:'SHA-256',
+    salt:new TextEncoder().encode(salt),
+    iterations:150000
+  },key,256));
+}
+
+function openAccounts(){
+  return new Promise((ok,no)=>{
+    const r=indexedDB.open('bloomAccounts',1);
+
+    r.onupgradeneeded=()=>{
+      r.result.createObjectStore('users',{
+        keyPath:'usernameKey'
+      });
+    };
+
+    r.onsuccess=()=>ok(r.result);
+    r.onerror=no;
+  });
+}
+
+async function getAccount(username){
+  const db2=await openAccounts();
+
+  return new Promise((ok,no)=>{
+    const tx=db2.transaction('users','readonly');
+    const r=tx.objectStore('users').get(username.toLowerCase());
+
+    r.onsuccess=()=>ok(r.result);
+    r.onerror=no;
+    tx.oncomplete=()=>db2.close();
+  });
+}
+
+async function saveAccount(account){
+  const db2=await openAccounts();
+
+  return new Promise((ok,no)=>{
+    const tx=db2.transaction('users','readwrite');
+
+    tx.objectStore('users').put(account);
+
+    tx.oncomplete=()=>{
+      db2.close();
+      ok();
+    };
+
+    tx.onerror=()=>{
+      db2.close();
+      no(tx.error);
+    };
+  });
+}
+
+async function enterAccount(account){
+  await openDB('journal2027_'+account.usernameKey);
+
+  theme();
+  applyFonts();
+
+  $('#app').textContent='';
+  $('#lock')?.remove();
+
+  render();
+}
+
+function showAuth(mode='welcome'){
+  $('#lock')?.remove();
+
+  const d=document.createElement('div');
+  d.id='lock';
+
+  function welcome(){
+    d.innerHTML=`
+      <div class="page">
+        <h2>🌷 Bloom in 2027 🌷</h2>
+        <p>Welcome to your personal journal.</p>
+        <button id="loginPage">Log in</button>
+        <button id="signupPage">Sign up</button>
+      </div>
+    `;
+
+    d.querySelector('#loginPage').onclick=()=>showAuth('login');
+    d.querySelector('#signupPage').onclick=()=>showAuth('signup');
+  }
+
+  function login(){
+    d.innerHTML=`
+      <div class="page">
+        <h2>Welcome back 🌷</h2>
+
+        <input id="username"
+          placeholder="Username"
+          autocomplete="username">
+
+        <input id="password"
+          type="password"
+          placeholder="Password"
+          autocomplete="current-password">
+
+        <button id="login">Log in</button>
+
+        <p id="msg" role="alert"></p>
+
+        <button id="forgot">Forgot password?</button>
+        <button id="back">Back</button>
+      </div>
+    `;
+
+    d.querySelector('#back').onclick=()=>showAuth();
+
+    d.querySelector('#login').onclick=async()=>{
+      const username=d.querySelector('#username').value.trim();
+      const password=d.querySelector('#password').value;
+      const msg=d.querySelector('#msg');
+
+      if(!username||!password){
+        msg.textContent='Enter your username and password.';
+        return;
+      }
+
+      try{
+        const account=await getAccount(username);
+
+        if(!account){
+          msg.textContent='Account not found.';
+          return;
+        }
+
+        const result=await hash(password,account.salt);
+
+        if(result!==account.hash){
+          msg.textContent='Incorrect password.';
+          return;
+        }
+
+        await enterAccount(account);
+
+      }catch(error){
+        msg.textContent='Something went wrong. Try again.';
+        console.error(error);
+      }
+    };
+
+    d.querySelector('#forgot').onclick=()=>showAuth('recover');
+  }
+
+  function signup(){
+    d.innerHTML=`
+      <div class="page">
+        <h2>Create your account 🌷</h2>
+
+        <input id="newUsername"
+          placeholder="Choose a username"
+          autocomplete="username">
+
+        <input id="email"
+          type="email"
+          placeholder="Email (optional)"
+          autocomplete="email">
+
+        <input id="newPassword"
+          type="password"
+          placeholder="Create password"
+          autocomplete="new-password">
+
+        <input id="confirmPassword"
+          type="password"
+          placeholder="Confirm password"
+          autocomplete="new-password">
+
+        <input id="hint"
+          placeholder="Password hint">
+
+        <button id="create">Create account</button>
+
+        <p id="msg" role="alert"></p>
+
+        <button id="back">Back</button>
+      </div>
+    `;
+
+    d.querySelector('#back').onclick=()=>showAuth();
+
+    d.querySelector('#create').onclick=async()=>{
+      const username=d.querySelector('#newUsername').value.trim();
+      const email=d.querySelector('#email').value.trim();
+      const password=d.querySelector('#newPassword').value;
+      const confirmPassword=d.querySelector('#confirmPassword').value;
+      const hint=d.querySelector('#hint').value.trim();
+      const msg=d.querySelector('#msg');
+
+      if(!username||!password||!confirmPassword){
+        msg.textContent='Fill in all required fields.';
+        return;
+      }
+
+      if(!/^[A-Za-z0-9_]+$/.test(username)){
+        msg.textContent='Username can contain letters, numbers and _.';
+        return;
+      }
+
+      if(password.length<8){
+        msg.textContent='Use at least 8 characters for your password.';
+        return;
+      }
+
+      if(password!==confirmPassword){
+        msg.textContent='Passwords do not match.';
+        return;
+      }
+
+      if(!hint){
+        msg.textContent='Enter a password hint.';
+        return;
+      }
+
+      try{
+        const usernameKey=username.toLowerCase();
+
+        if(await getAccount(usernameKey)){
+          msg.textContent='This username is already taken.';
+          return;
+        }
+
+        const salt=hex(crypto.getRandomValues(new Uint8Array(16)));
+
+        const account={
+          username,
+          usernameKey,
+          email,
+          salt,
+          hash:await hash(password,salt),
+          hint
+        };
+
+        await saveAccount(account);
+        await enterAccount(account);
+
+      }catch(error){
+        msg.textContent='Could not create your account.';
+        console.error(error);
+      }
+    };
+  }
+
+  function recover(){
+    d.innerHTML=`
+      <div class="page">
+        <h2>Reset password</h2>
+
+        <input id="recoverUsername"
+          placeholder="Enter your username">
+
+        <button id="showHint">Show password hint</button>
+
+        <p id="hintText"></p>
+
+        <input id="resetPassword"
+          type="password"
+          placeholder="New password">
+
+        <input id="resetConfirm"
+          type="password"
+          placeholder="Confirm new password">
+
+        <button id="reset">Reset password</button>
+
+        <p id="msg" role="alert"></p>
+
+        <button id="back">Back to login</button>
+      </div>
+    `;
+
+    let account=null;
+
+    d.querySelector('#back').onclick=()=>showAuth('login');
+
+    d.querySelector('#showHint').onclick=async()=>{
+      const username=d.querySelector('#recoverUsername').value.trim();
+      const msg=d.querySelector('#msg');
+
+      account=await getAccount(username);
+
+      if(!account){
+        msg.textContent='Account not found.';
+        return;
+      }
+
+      d.querySelector('#hintText').textContent=
+        'Your hint: '+account.hint;
+    };
+
+    d.querySelector('#reset').onclick=async()=>{
+      const password=d.querySelector('#resetPassword').value;
+      const confirmPassword=d.querySelector('#resetConfirm').value;
+      const msg=d.querySelector('#msg');
+
+      if(!account){
+        msg.textContent='Find your password hint first.';
+        return;
+      }
+
+      if(password.length<8){
+        msg.textContent='Use at least 8 characters.';
+        return;
+      }
+
+      if(password!==confirmPassword){
+        msg.textContent='Passwords do not match.';
+        return;
+      }
+
+      const salt=hex(crypto.getRandomValues(new Uint8Array(16)));
+
+      account.salt=salt;
+      account.hash=await hash(password,salt);
+
+      await saveAccount(account);
+
+      alert('Password updated successfully.');
+      showAuth('login');
+    };
+  }
+
+  document.body.append(d);
+
+  if(mode==='welcome')welcome();
+  else if(mode==='login')login();
+  else if(mode==='signup')signup();
+  else if(mode==='recover')recover();
+}
+
+showAuth();
 </script>
+
+<!-- Offline support -->
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./service-worker.js')
+      .then(() => console.log('Offline support enabled'))
+      .catch(error => console.error('Service worker registration failed:', error));
+  });
+}
+</script>
+
 </body>
 </html>
