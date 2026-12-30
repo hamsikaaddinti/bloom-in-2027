@@ -1,4 +1,4 @@
-const CACHE = 'bloom-v1';
+const CACHE = 'bloom-v2';
 
 self.addEventListener('install', event => {
   self.skipWaiting();

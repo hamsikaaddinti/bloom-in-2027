@@ -882,45 +882,153 @@ function showAuth(mode='welcome'){
     };
   }
 
-  function recover(){
-    d.innerHTML=`
-      <div class="page">
-        <h2 class="title">Reset password</h2>
-        <input id="recoverUsername" placeholder="Enter your username">
-        <button id="showHint">Show password hint</button>
-        <p id="hintText"></p>
-        ${passField('resetPassword','New password')}
-        ${passField('resetConfirm','Confirm new password')}
-        <button id="reset">Reset password</button>
-        <p id="msg" role="alert"></p>
-        <button id="back">Back to login</button>
-      </div>
-    `;
-    let account=null;
-    d.querySelector('#back').onclick=()=>showAuth('login');
-    d.querySelector('#showHint').onclick=async()=>{
-      const username=d.querySelector('#recoverUsername').value.trim();
-      const msg=d.querySelector('#msg');
-      account=await getAccount(username);
-      if(!account){msg.textContent='Account not found.';return}
-      d.querySelector('#hintText').textContent='Your hint: '+account.hint;
-    };
-    d.querySelector('#reset').onclick=async()=>{
-      const password=d.querySelector('#resetPassword').value;
-      const confirmPassword=d.querySelector('#resetConfirm').value;
-      const msg=d.querySelector('#msg');
-      if(!account){msg.textContent='Find your password hint first.';return}
-      if(password.length<8){msg.textContent='Use at least 8 characters.';return}
-      if(password!==confirmPassword){msg.textContent='Passwords do not match.';return}
-      const salt=hex(crypto.getRandomValues(new Uint8Array(16)));
-      account.salt=salt;account.hash=await hash(password,salt);
+  
+function recover(){
+  d.innerHTML=`
+    <div class="page">
+      <h2 class="title">Reset password</h2>
+
+      <input id="recoverUsername"
+        placeholder="Enter your username"
+        autocomplete="username">
+
+      <button id="showHint" type="button">
+        Show password hint
+      </button>
+
+      <p id="hintText"></p>
+
+      ${passField('resetPassword','New password')}
+      ${passField('resetConfirm','Confirm new password')}
+
+      <button id="reset" type="button">
+        Reset password
+      </button>
+
+      <p id="msg" role="alert"></p>
+
+      <button id="back" type="button">
+        Back to login
+      </button>
+    </div>
+  `;
+
+  d.querySelector('#back').onclick=()=>showAuth('login');
+
+  const usernameInput=d.querySelector('#recoverUsername');
+  const hintText=d.querySelector('#hintText');
+  const msg=d.querySelector('#msg');
+  const resetButton=d.querySelector('#reset');
+
+  // Show password hint
+  d.querySelector('#showHint').onclick=async()=>{
+
+    msg.textContent='';
+    hintText.textContent='';
+
+    const username=usernameInput.value.trim();
+
+    if(!username){
+      msg.textContent='Enter your username first.';
+      return;
+    }
+
+    try{
+      const account=await getAccount(username);
+
+      if(!account){
+        msg.textContent='Account not found.';
+        return;
+      }
+
+      hintText.textContent=
+        'Your hint: '+(account.hint||'No hint saved.');
+
+    }catch(error){
+      msg.textContent='Could not load account. Try again.';
+      console.error(error);
+    }
+  };
+
+  // Reset password
+  resetButton.onclick=async()=>{
+
+    msg.textContent='';
+    hintText.textContent='';
+
+    const username=usernameInput.value.trim();
+    const password=d.querySelector('#resetPassword').value;
+    const confirmPassword=d.querySelector('#resetConfirm').value;
+
+    if(!username){
+      msg.textContent='Enter your username.';
+      return;
+    }
+
+    if(password.length<8){
+      msg.textContent='Use at least 8 characters.';
+      return;
+    }
+
+    if(password!==confirmPassword){
+      msg.textContent='Passwords do not match.';
+      return;
+    }
+
+    resetButton.disabled=true;
+
+    try{
+
+      // Always retrieve the currently entered username
+      const account=await getAccount(username);
+
+      if(!account){
+        msg.textContent='Account not found.';
+        resetButton.disabled=false;
+        return;
+      }
+
+      // Generate a new salt
+      const salt=hex(
+        crypto.getRandomValues(new Uint8Array(16))
+      );
+
+      // Generate the new password hash
+      const passwordHash=await hash(password,salt);
+
+      // Update account details
+      account.salt=salt;
+      account.hash=passwordHash;
+
+      // Save updated account
       await saveAccount(account);
-      msg.style.color='var(--berry)';msg.style.fontWeight='700';
-      msg.textContent='✓ Password updated successfully! Redirecting to login…';
-      d.querySelector('#reset').disabled=true;
-      setTimeout(()=>showAuth('login'),1800);
-    };
-  }
+
+      msg.style.color='var(--berry)';
+      msg.style.fontWeight='700';
+
+      msg.textContent=
+        '✓ Password updated successfully! Redirecting to login...';
+
+      d.querySelector('#resetPassword').value='';
+      d.querySelector('#resetConfirm').value='';
+
+      setTimeout(()=>{
+        showAuth('login');
+      },1800);
+
+    }catch(error){
+
+      console.error('Password reset error:',error);
+
+      msg.style.color='red';
+      msg.textContent=
+        'Password reset failed. Please try again.';
+
+      resetButton.disabled=false;
+    }
+  };
+}
+
 
   document.body.append(d);
   if(mode==='welcome')welcome();
