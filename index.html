@@ -143,6 +143,11 @@ h2.title{font-size:46px}
 #menu{width:min(96%,480px)}
 #menu div{display:grid;grid-template-columns:42px repeat(11,minmax(0,1fr));gap:4px}
 #menu .dot{width:100%;max-width:28px;height:auto;aspect-ratio:1}
+#lock{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+#lock .page{width:min(100%,340px);display:flex;flex-direction:column;gap:10px;text-align:center;background:var(--solid)}
+body.hf .title,body.hf .title .num,body.hf .diary>h2{font-family:var(--hf),cursive !important}
+body.bf,body.bf button,body.bf .btn,body.bf input,body.bf textarea,body.bf #journal,body.bf #journal *{font-family:var(--bf),sans-serif !important}
+a{color:var(--berry)}
 </style>
 </head>
 <body>
@@ -282,13 +287,21 @@ Habits(){
   return `<div class="page">${monthBar()}<p><button data-goals aria-pressed="${editGoals}">${editGoals?'Done editing':PEN+' Edit goals'}</button> ${editGoals?'Tap a square to change it.':''}</p>
   <div class="bingo">${b.goals.map((g,i)=>`<button data-bingo="${i}" aria-pressed="${!!b.ticks[i]}">${esc(g)}</button>`).join('')}</div></div>`;
 },
+Fonts(){
+  return `<div class="page"><h2>Choose your fonts</h2>
+  <div class="row">Change <button data-target="head" aria-pressed="${target==='head'}">Headings</button><button data-target="body" aria-pressed="${target==='body'}">Writing and buttons</button></div>
+  <p class="row">${[...SYSTEM,...GOOGLE].map(f=>`<button data-setfont="${f}" aria-pressed="${data.fonts?.[target]===f}" style="font-family:'${f}' !important;font-size:20px">${f}</button>`).join('')}</p>
+  <p>Want another one? Copy its exact name from <a href="https://fonts.google.com" target="_blank" rel="noopener">fonts.google.com</a> and type it here.</p>
+  <div class="row"><input id="fname" placeholder="Font name, for example Lobster" aria-label="Font name"><button data-addfont>Use this font</button>
+  <label class="btn">Upload a font file<input type="file" id="ffile" accept=".ttf,.otf,.woff,.woff2" hidden></label><button data-resetfont>Back to original</button></div></div>`;
+},
 Backup(){
   return `<div class="page"><h2>Keep your memories safe</h2><p>Everything is saved only in this browser. Download a backup every week.</p>
-  <div class="row"><button data-export>Download backup</button><label class="btn">Restore backup<input type="file" id="restore" accept=".json" hidden></label></div></div>`;
+  <div class="row"><button data-export>Download backup</button><button data-newpass>Change password</button><label class="btn">Restore backup<input type="file" id="restore" accept=".json" hidden></label></div></div>`;
 }};
 
 function render(){
-  $('#nav').innerHTML=Object.keys(views).map(v=>`<button data-view="${v}" aria-pressed="${v===view}">${v}</button>`).join('')+PAL;
+  $('#nav').innerHTML=Object.keys(views).map(v=>`<button data-view="${v}" aria-pressed="${v===view}">${v}</button>`).join('')+PAL+'<button data-locknow>Lock</button>';
   document.body.classList.toggle('full',view==='Diary');
   const top=$('.diary')?.scrollTop||0;
   $('#app').innerHTML=views[view]();
@@ -336,7 +349,7 @@ document.addEventListener('click',e=>{
   else if('add' in x){const v=$('#new').value.trim();if(v&&!habits().includes(v)){data.habits=[...habits(),v];save('habits');render()}}
   else if(x.remove){if(confirm('Remove this habit?')){data.habits=habits().filter((_,i)=>i!=x.remove);save('habits');render()}}
   else if('export' in x){const a=document.createElement('a');
-    a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
+    a.href=URL.createObjectURL(new Blob([JSON.stringify({...data,lock:undefined})],{type:'application/json'}));
     a.download='bloom-in-2027-backup.json';a.click()}
 });
 
@@ -359,7 +372,7 @@ document.addEventListener('change',async e=>{
   else if(t.id==='restore'){
     try{const o=JSON.parse(await t.files[0].text());
       if(!confirm('Replace matching days with the backup?'))return;
-      for(const k in o){data[k]=o[k];save(k)}theme();render()}
+      for(const k in o){if(k==='lock')continue;data[k]=o[k];save(k)}theme();render()}
     catch{alert('That is not a valid backup file.')}}
 });
 
@@ -522,7 +535,60 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   else if(b.dataset.themeI){data.theme={i:Number(b.dataset.themeI),dark:b.dataset.dark==='true'};save('theme');theme();$('#dname').textContent=b.dataset.name}});
 document.addEventListener('paste',e=>{if(e.target.closest?.('#journal')){e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain'))}});
 
-openDB().then(()=>{theme();render()}).catch(()=>$('#app').textContent='Storage is blocked. Open this file in Chrome or Edge, not in private mode.');
+/* Fonts */
+const SYSTEM=['Arial','Georgia','Times New Roman','Verdana','Courier New'];
+const GOOGLE=['Poppins','Nunito','Lora','Quicksand','Playfair Display','Cinzel','Italiana','Caveat','Indie Flower','Dancing Script','Satisfy','Pacifico','Great Vibes','Corinthia','Fuggles','WindSong','Whisper','Waterfall'];
+let target='head';
+const loadedFonts={};
+function googleFont(name){return loadedFonts[name]||(loadedFonts[name]=new Promise((ok,no)=>{
+  const l=document.createElement('link');l.rel='stylesheet';
+  l.href='https://fonts.googleapis.com/css2?family='+encodeURIComponent(name)+'&display=swap';
+  l.onload=ok;l.onerror=()=>{delete loadedFonts[name];l.remove();no()};document.head.append(l)}))}
+const fileFont=url=>new FontFace('MyFont',`url(${url})`).load().then(f=>document.fonts.add(f));
+function applyFonts(){
+  const f=data.fonts||{};
+  for(const [k,cls,v] of [['head','hf','--hf'],['body','bf','--bf']]){
+    const n=f[k];document.body.classList.toggle(cls,!!n);if(!n)continue;
+    document.documentElement.style.setProperty(v,`'${n}'`);
+    if(n==='MyFont'){if(data.myfont)fileFont(data.myfont)}else if(!SYSTEM.includes(n))googleFont(n).catch(()=>{})}}
+function useFont(n){data.fonts={...data.fonts,[target]:n};save('fonts');applyFonts();render()}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const x=b.dataset;
+  if(x.view==='Fonts')GOOGLE.forEach(n=>googleFont(n).catch(()=>{}));
+  if(x.target){target=x.target;render()}
+  else if(x.setfont)useFont(x.setfont);
+  else if('addfont' in x){const n=$('#fname').value.trim();if(!/^[A-Za-z0-9 ]+$/.test(n))return alert('Type the font name using letters and numbers.');
+    googleFont(n).then(()=>useFont(n)).catch(()=>alert('Font not found. Check the spelling and capital letters.'))}
+  else if('resetfont' in x){delete data.fonts;save('fonts');applyFonts();render()}
+  else if('locknow' in x)location.reload();
+  else if('newpass' in x){if(confirm('Set a new password now?'))showLock(true)}});
+document.addEventListener('change',e=>{if(e.target.id!=='ffile'||!e.target.files[0])return;
+  const r=new FileReader();r.onload=()=>fileFont(r.result).then(()=>{data.myfont=r.result;save('myfont');useFont('MyFont')}).catch(()=>alert('That file could not be read as a font.'));
+  r.readAsDataURL(e.target.files[0])});
+
+/* Password lock: a screen lock for this browser */
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+async function hash(pass,salt){
+  const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveBits']);
+  return hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode(salt),iterations:150000},key,256))}
+function showLock(fresh){
+  const make=fresh||!data.lock, d=document.createElement('div');d.id='lock';
+  d.innerHTML=`<div class="page"><h2>${make?'Create a password':'Welcome back'}</h2>
+  <input type="password" id="p1" placeholder="Password" aria-label="Password" autocomplete="${make?'new-password':'current-password'}">
+  ${make?'<input type="password" id="p2" placeholder="Type it again" aria-label="Type password again" autocomplete="new-password">':''}
+  <button id="go">${make?'Save password':'Log in'}</button><p id="msg" role="alert"></p>${make?'':'<button id="forgot">Forgot password</button>'}</div>`;
+  document.body.append(d);
+  const q=i=>d.querySelector(i);
+  const go=async()=>{const p=q('#p1').value;
+    if(make){if(p.length<4)return q('#msg').textContent='Use at least 4 characters.';
+      if(p!==q('#p2').value)return q('#msg').textContent='The two passwords do not match.';
+      const salt=hex(crypto.getRandomValues(new Uint8Array(16)));data.lock={salt,hash:await hash(p,salt)};save('lock')}
+    else if(await hash(p,data.lock.salt)!==data.lock.hash)return q('#msg').textContent='Wrong password. Try again.';
+    d.remove();render()};
+  q('#go').onclick=go;d.onkeydown=e=>{if(e.key==='Enter')go()};
+  if(!make)q('#forgot').onclick=()=>{if(confirm('This ERASES your whole diary on this device so you can start again. Continue?')&&confirm('Are you sure? This cannot be undone.')){db.close();indexedDB.deleteDatabase('journal2027').onsuccess=()=>location.reload()}};
+  q('#p1').focus()}
+
+openDB().then(()=>{theme();applyFonts();$('#app').textContent='';showLock()}).catch(()=>$('#app').textContent='Storage is blocked. Open this file in Chrome or Edge, not in private mode.');
 </script>
 </body>
 </html>
